@@ -24,6 +24,3 @@ Thumbs.db
 # deps (if a build is ever added)
 node_modules/
 dist/
-
-# CI workflow: add after granting the gh token the `workflow` scope
-.github/workflows/ci.yml
