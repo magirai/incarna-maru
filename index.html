@@ -26,13 +26,15 @@
     <!-- ========== LOBBY (2D entry screen) ========== -->
     <div id="lobby">
       <div id="lobby-inner">
-        <div id="lobby-logo">◐ Incarna</div>
+        <div id="lobby-top">
+          <div id="lobby-logo">◐ Incarna</div>
+          <a id="studio-link" class="lobby-secondary" href="studio.html">🛠️ Studio</a>
+        </div>
         <h1 id="lobby-title">Your office</h1>
         <p id="lobby-sub">The agents who live in your room</p>
         <div id="roster">loading…</div>
         <div id="lobby-actions">
           <button id="enter-btn" type="button">Enter →</button>
-          <a id="lab-link" href="lab.html" class="lobby-secondary">🧪 Lab / Config</a>
         </div>
         <p id="lobby-note"></p>
         <p id="lobby-credit">Incarna — created by
@@ -69,6 +71,8 @@
       <a-entity id="lhand" oculus-touch-controls="hand: left"></a-entity>
     </a-scene>
 
+    <script src="js/md.js"></script>
+    <script src="js/board.js"></script>
     <script src="js/lobby.js"></script>
     <script src="js/voice-chat.js"></script>
   </body>

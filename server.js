@@ -68,13 +68,20 @@ function loadJson(file, fallback) {
 }
 
 // agents.local.json (yours, gitignored) wins; otherwise the shipped example.
-let CONFIG = loadJson('agents.local.json', null);
-if (!CONFIG) {
-  CONFIG = loadJson('agents.example.json', { agents: [] });
-  console.warn('[config] using agents.example.json — copy it to agents.local.json and add your agents.');
+// Reloadable so the Studio can save the roster without a server restart.
+let CONFIG, OFFICE, AGENTS, CONFIG_SOURCE;
+function loadConfig() {
+  CONFIG = loadJson('agents.local.json', null);
+  if (CONFIG) { CONFIG_SOURCE = 'agents.local.json'; }
+  else {
+    CONFIG = loadJson('agents.example.json', { agents: [] });
+    CONFIG_SOURCE = 'agents.example.json';
+    console.warn('[config] using agents.example.json — copy it to agents.local.json and add your agents.');
+  }
+  OFFICE = CONFIG.office || { environment: 'passthrough', seats: {}, spawn: { forward: 1.6 } };
+  AGENTS = Array.isArray(CONFIG.agents) ? CONFIG.agents : [];
 }
-const OFFICE = CONFIG.office || { environment: 'passthrough', seats: {}, spawn: { forward: 1.6 } };
-const AGENTS = Array.isArray(CONFIG.agents) ? CONFIG.agents : [];
+loadConfig();
 function agentById(id) { return AGENTS.find((a) => a.id === id) || AGENTS[0] || null; }
 
 // Body actions the avatars can perform. Only status:"ok" actions are advertised
@@ -97,7 +104,16 @@ function voicePreamble() {
     `Tags disponíveis: ${okActionTags.map((t) => `[action:${t}]`).join(' ')}. ` +
     'Guia: wave=cumprimento, clap=comemorar/elogio, jump=empolgação, think=pensando, sad=má notícia, ' +
     'angry=irritação, surprised=surpresa, shy=vergonha/flerte, happy=sorriso, calm=voltar ao normal. ' +
-    'No máximo UMA tag, sempre no fim.'
+    'No máximo UMA tag, sempre no fim.' +
+    '\n\nPAINEL VISUAL: sempre que for usar TABELA, LISTA longa, RELATÓRIO ou um conjunto de dados (ex.: issues do ' +
+    'Jira, métricas de Git, resumo detalhado), esse conteúdo em MARKDOWN DEVE ir dentro de um bloco delimitado ' +
+    'EXATAMENTE assim (comece com um título "# "):\n' +
+    '<<<incarna:panel\n# Título\n...markdown (listas, tabelas, negrito)...\n>>>\n' +
+    'REGRA: nunca solte tabela/markdown na fala — a parte falada deve ser TEXTO PURO, curto (1–2 frases resumindo o ' +
+    'principal), e o detalhe vai SÓ dentro do bloco (não é lido em voz alta). Exemplo de resposta:\n' +
+    '"Fechamos o sprint em 62%, com 3 bloqueios. [action:sad]\n<<<incarna:panel\n# Sprint 42\n| Status | Qtd |\n' +
+    '| --- | --- |\n| Done | 18 |\n>>>"\n' +
+    'Para respostas simples (sem dados/tabela), NÃO use o bloco — só fale.'
   );
 }
 
@@ -148,6 +164,58 @@ function rateOk(ip) {
 }
 function clientIp(req) {
   return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'local';
+}
+
+// ------------------------------------------------------------------ /api/config (Studio: read/write the roster)
+function apiConfigGet(req, res) {
+  json(res, 200, { source: CONFIG_SOURCE, writable: ALLOW_DEV_WRITES, office: OFFICE, agents: AGENTS });
+}
+
+async function apiConfigSave(req, res) {
+  if (!ALLOW_DEV_WRITES) return json(res, 403, { error: 'config writes disabled (set ALLOW_DEV_WRITES=true)' });
+  const body = await readBody(req);
+  if (!Array.isArray(body.agents)) return json(res, 400, { error: 'agents[] required' });
+  const clean = body.agents.map((a) => {
+    const o = {
+      id: String(a.id || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, ''),
+      name: String(a.name || a.id || '').trim(),
+      emoji: a.emoji || '🤖',
+      brain: String(a.brain || a.id || '').trim(),
+      voice: String(a.voice || '').trim(),
+      avatar: String(a.avatar || '').trim(),
+      seat: a.seat || 'center',
+      desc: a.desc || '',
+      tone: a.tone || '',
+    };
+    if (a.scale && Number(a.scale) !== 1) o.scale = Number(a.scale);
+    if (a.phrases) o.phrases = String(a.phrases);
+    return o;
+  }).filter((a) => a.id && a.brain && a.avatar);
+  const office = body.office && typeof body.office === 'object' ? body.office : OFFICE;
+  const out = { $schema: './agents.schema.json', office, agents: clean };
+  try {
+    fs.writeFileSync(path.join(__dirname, 'agents.local.json'), JSON.stringify(out, null, 2));
+    loadConfig(); // hot reload — no restart needed
+    console.log('[config] saved agents.local.json —', clean.length, 'agents');
+    json(res, 200, { ok: true, agents: clean.length });
+  } catch (e) { json(res, 500, { error: e.message }); }
+}
+
+// ------------------------------------------------------------------ /api/voices (ElevenLabs picker)
+let _voicesCache = null;
+async function apiVoices(req, res) {
+  if (!ELEVEN_KEY) return json(res, 200, { voices: [], error: 'no ELEVENLABS_API_KEY' });
+  if (_voicesCache) return json(res, 200, { voices: _voicesCache });
+  try {
+    const r = await fetch('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': ELEVEN_KEY } });
+    if (!r.ok) throw new Error(`elevenlabs ${r.status}`);
+    const d = await r.json();
+    _voicesCache = (d.voices || []).map((v) => ({
+      voice_id: v.voice_id, name: v.name, category: v.category || '',
+      labels: v.labels || {}, preview_url: v.preview_url || '',
+    }));
+    json(res, 200, { voices: _voicesCache });
+  } catch (e) { json(res, 200, { voices: [], error: e.message }); }
 }
 
 // ------------------------------------------------------------------ /api/openclaw-agents
@@ -409,6 +477,9 @@ const server = http.createServer(async (req, res) => {
         })));
       }
       if (req.method === 'GET' && route === '/api/openclaw-agents') return await apiOpenclawAgents(req, res);
+      if (req.method === 'GET' && route === '/api/voices') return await apiVoices(req, res);
+      if (req.method === 'GET' && route === '/api/config') return apiConfigGet(req, res);
+      if (req.method === 'POST' && route === '/api/config') return await apiConfigSave(req, res);
       if (req.method === 'GET' && route === '/api/actions') return apiActions(req, res);
       if (req.method === 'POST' && route === '/api/actions') return await apiActionsSave(req, res);
       if (req.method === 'GET' && route === '/api/assets') return apiAssets(req, res);

@@ -59,7 +59,7 @@ good source. Drop the files into `assets/anims/vrma/`.
 1. **Add the motion.** Drop a new `.vrma` file into `assets/anims/vrma/`.
 2. **Add a catalog entry** to `actions.json`: a `tag`, the `vrma` name, and
    optionally a `face`. Start it as `"untested"`.
-3. **Test it in the Action Lab** (see below).
+3. **Test it in the Studio** (see below).
 4. **Flip `status` to `"ok"`** once it looks right.
 
 ## The ok / untested / broken curation model
@@ -74,16 +74,16 @@ Each action carries a status so you can curate the catalog:
 This lets you keep a broken entry in the file (with a `note` about why) without it
 leaking into conversations.
 
-## Running the Action Lab
+## Running the Studio
 
-The **Action Lab** is a page at `/lab.html`. It loads a live avatar and lets you:
+The **Studio** is a page at `/studio.html`. It loads a live avatar and lets you:
 
 - trigger every action to see how it looks,
 - mark each one `ok` / `untested` / `broken`,
 - add notes,
 - and **Save** (which writes back to `actions.json`).
 
-Open it in a browser at `/lab.html` while the server is running.
+Open it in a browser at `/studio.html` while the server is running.
 
 **Saving requires the server to allow dev writes.** For safety this is off by
 default. Start the server with the env var set to enable saving:

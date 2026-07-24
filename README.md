@@ -31,7 +31,10 @@ No app install. Just a link.
 - 🗣️ **Voice + lip-sync.** ElevenLabs voices, per agent, with viseme lip-sync,
   blinking, breathing and facial emotions.
 - 🙆 **A body that reacts.** The agent can `[action:wave]`, `[action:clap]`,
-  `[action:think]`, look sad/happy/surprised… curated and testable in an **Action Lab**.
+  `[action:think]`, look sad/happy/surprised… curated and testable in the **Studio**.
+- 📊 **Show, don't just tell.** Ask for a report and the agent fills **The Board** — a
+  floating, draggable Markdown panel (tables, lists, metrics) — while speaking a short
+  summary. Great for Jira issues, Git metrics, detailed reports. See [docs/panels.md](docs/panels.md).
 - 👥 **A whole office.** Put several agents in the room. **Look at one** to talk to it —
   a ring + name shows who's listening. **Grab and move** avatars where you want them.
 - 🔒 **Simple, but lockable.** It stays a link. Add a token to keep a public tunnel private.
@@ -98,16 +101,24 @@ Everything about who's in the room lives in one file — `agents.local.json`:
 - `avatar` → your `.vrm` path.
 - `seat` → a spot from `office.seats`.
 
-Full guide: [`docs/adding-an-agent.md`](docs/adding-an-agent.md).
+Prefer not to edit JSON? Open the **Studio** (`/studio.html` → *Roster* tab) to bind an
+OpenClaw agent to an avatar + voice + seat visually and save it. Full guide:
+[`docs/adding-an-agent.md`](docs/adding-an-agent.md).
 
-## 🙆 Actions & the Action Lab
+## 🛠️ The Studio
+
+`/studio.html` is the one place to configure and test, in three tabs:
+
+- **Roster** — compose your office: pick a live OpenClaw agent, an avatar, an ElevenLabs
+  voice (with preview) and a seat, then save (writes `agents.local.json`).
+- **Avatars** — preview/upload `.vrm` avatars, test emotions and every `.vrma`.
+- **Actions** — curate and test the body-action catalog.
 
 The brain expresses itself with inline `[action:tag]` markers (stripped from speech,
-played by the body). The catalog lives in [`actions.json`](actions.json). Open
-**`/lab.html`** to trigger every action on a live avatar, mark what works, and
-re-curate — only non-broken actions are offered to the brain. Adding a new gesture is
-just dropping a `.vrma` file in and adding one line. See
-[`docs/adding-actions.md`](docs/adding-actions.md).
+played by the body); the catalog lives in [`actions.json`](actions.json), and only
+non-broken actions are offered to the brain. Adding a gesture is just dropping a `.vrma`
+in and adding one line. See [`docs/adding-actions.md`](docs/adding-actions.md).
+(Saving/uploading from the Studio needs the server started with `ALLOW_DEV_WRITES=true`.)
 
 ## 🔒 Security
 

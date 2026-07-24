@@ -46,7 +46,7 @@ Here's a quick map of where things live:
   - `fit-model` — scales/positions a model sensibly.
 - **`js/voice-chat.js`** — the press-to-talk voice state machine.
 - **`js/lobby.js`** — the lobby / entry UI.
-- **`lab.html`** — the **Action Lab**, for previewing and curating actions.
+- **`studio.html`** — the **Studio**, for previewing and curating actions.
 - **`actions.json`** — the action catalog.
 - **`docs/`** — additional documentation.
 
@@ -54,7 +54,7 @@ Here's a quick map of where things live:
 
 Looking for a place to start? Any of these are very welcome:
 
-- **New actions** — VRM-compatible `.vrma` animations, plus curation in the Action Lab (`lab.html`).
+- **New actions** — VRM-compatible `.vrma` animations, plus curation in the Studio (`studio.html`).
 - **New agent examples** — sample entries for `agents.example.json`.
 - **UI/UX polish** — HUD, lobby, and in-scene interactions.
 - **Accessibility** — keyboard support, contrast, captions, comfort options.

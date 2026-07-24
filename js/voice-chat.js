@@ -44,7 +44,8 @@
       '<span class="hud-actions">' +
         '<button id="ar-btn" type="button" title="Enter immersion (VR/AR passthrough)">🥽 VR</button>' +
         '<button id="arrange-btn" type="button" title="Arrange avatars">🔧</button>' +
-        '<button id="lab-btn" type="button" title="Lab / Config">🧪</button>' +
+        '<button id="board-btn" type="button" title="Board (show/hide the last panel)">📋</button>' +
+        '<button id="lab-btn" type="button" title="Studio (config & test)">🛠️</button>' +
         '<button id="diag-btn" type="button" title="Diagnostics">🐞</button>' +
       '</span>' +
     '</div>' +
@@ -95,7 +96,8 @@
     diagEl.classList.toggle('hidden');
     diagEl.textContent = diagLines.join('\n');
   });
-  hud.querySelector('#lab-btn').addEventListener('click', () => { location.href = withK('lab.html'); });
+  hud.querySelector('#lab-btn').addEventListener('click', () => { location.href = withK('studio.html'); });
+  hud.querySelector('#board-btn').addEventListener('click', () => { window.qmaBoard && window.qmaBoard.toggle(); });
 
   // ---------- active agent (from office-manager / gaze) ----------
   function agent() {
@@ -307,14 +309,46 @@
     await waitAudioEnd(audio);
   }
 
+  // does a reply look like it should live on the Board (rich markdown)?
+  function looksLikePanel(t) {
+    const hasTable = /^\s*\|.*\|\s*$/m.test(t) && /^\s*\|?[\s:|-]*-[\s:|-]*\|?\s*$/m.test(t);
+    const hasHeading = /^#{1,6}\s/m.test(t);
+    const bullets = (t.match(/^\s*(?:[-*+]|\d+\.)\s/gm) || []).length;
+    return hasTable || (hasHeading && bullets >= 2) || bullets >= 4;
+  }
+  // plain prose lines only (drop tables/headings/lists/quotes/code) — for the spoken lead
+  function proseOnly(t) {
+    return t.split('\n')
+      .filter((l) => l.trim() && !/^\s*\|/.test(l) && !/^#{1,6}\s/.test(l)
+        && !/^\s*(?:[-*+]|\d+\.)\s/.test(l) && !/^\s*>/.test(l) && !/^\s*```/.test(l))
+      .join(' ');
+  }
+
   async function speak(text) {
     if (!text) return;
-    const actions = [...text.matchAll(/\[action:([^\]]+)\]/gi)].map((m) => m[1].trim().toLowerCase());
-    const clean = text
+    let rest = text;
+    let panelShown = false;
+    // 1) explicit panel block from the agent
+    const pm = rest.match(/<<<\s*incarna:panel\s*([\s\S]*?)>>>/i);
+    if (pm) {
+      const md = pm[1].replace(/^```[a-z]*\n?|```$/gi, '').trim();
+      if (md && window.qmaBoard) { window.qmaBoard.show(md, { accent: '#00E5FF' }); panelShown = true; diag(`[board] panel (${md.length} chars)`); }
+      rest = rest.replace(pm[0], '').trim();
+    }
+    // 2) fallback: agent didn't wrap it but the reply IS a panel -> show it, speak the prose
+    if (!panelShown && window.qmaBoard && looksLikePanel(rest)) {
+      window.qmaBoard.show(rest, { accent: '#00E5FF' });
+      panelShown = true;
+      diag('[board] auto-detected panel');
+      rest = proseOnly(rest) || 'Coloquei os detalhes no painel.';
+    }
+    const actions = [...rest.matchAll(/\[action:([^\]]+)\]/gi)].map((m) => m[1].trim().toLowerCase());
+    const clean = rest
       .replace(/\[action:[^\]]*\]/gi, '')  // action tags -> body, not speech
       .replace(/[*_`#>]+/g, '')            // strip markdown emphasis/headers
       .replace(/\s{2,}/g, ' ')
       .trim();
+    if (!clean && panelShown) { setState('speaking', '📋 (mostrando no painel)'); return; } // panel-only reply
     const a = actor();
     if (a) { if (actions.length) actions.forEach((ac) => a.acionar(ac)); else a.idle(); }
     setState('speaking', `💬 ${clean}`);

@@ -69,7 +69,7 @@ URL. Mitigate this:
 
 ## Keep `ALLOW_DEV_WRITES` off in production
 
-The Action Lab can write to `actions.json`, but only when the server is started
+The Studio can write to `actions.json`, but only when the server is started
 with `ALLOW_DEV_WRITES=true`. **Leave it off (the default) in production.** Only
 enable it on a local machine when you're actively curating actions.
 

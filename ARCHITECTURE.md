@@ -53,7 +53,10 @@ classifying your words. OpenAI is used only for transcription (STT).
    drives **viseme-based lip-sync** in `vrm-actor`.
 
 Inline `[action:tag]` markers in the reply are stripped from the audio and turned
-into a body motion / facial expression (see `docs/adding-actions.md`).
+into a body motion / facial expression (see `docs/adding-actions.md`). A
+`<<<incarna:panel … >>>` block (or an unwrapped reply that *looks* like a report)
+is routed to **The Board** — a floating Markdown panel — instead of being spoken
+(see `docs/panels.md`).
 
 > **Why direct (not a relay)?** An earlier design routed everything through a
 > "secretary" agent that forwarded to other agents and summarized back. That
@@ -85,4 +88,4 @@ emotions and lip-sync working. Avatars are not bundled — see
 | `js/components/office-manager.js` | Spawns avatars, gaze selection, persisted layout |
 | `js/components/vrm-actor.js` | Actions, emotions, lip-sync, blink, breathing |
 | `js/components/grabbable.js` | Move avatars (grip / mouse) |
-| `lab.html` | Action Lab — test & curate actions |
+| `studio.html` | Studio — Roster (agent binding) · Avatars · Actions |
