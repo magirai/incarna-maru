@@ -33,6 +33,10 @@ try {
   }
 } catch { /* no .env: degraded/fallback mode */ }
 
+// Environment variables fill in anything not set in .env, so `PORT=8123 node server.js`,
+// Docker, and CI work without a .env file (the .env file wins when both are present).
+for (const k of Object.keys(process.env)) if (!(k in ENV)) ENV[k] = process.env[k];
+
 const numOr = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
 
 const PORT = numOr(ENV.PORT, 8080);
