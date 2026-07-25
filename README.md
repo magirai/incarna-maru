@@ -2,155 +2,171 @@
 
 # ◐ Incarna
 
-**Give your AI agents a body. Meet them in your room.**
+### Give your [OpenClaw](https://openclaw.ai) agents a body — and talk to them in your room.
 
-Incarna turns your [OpenClaw](https://openclaw.ai) agents into **talking 3D avatars
-in Mixed Reality** — standing in your actual room (passthrough), answering by voice,
-looking at you, reacting with their face and hands. Open a link on a **Meta Quest 3**
-(or any WebXR browser) and they're *there*.
+Incarna drops your agents into your **actual room** as **talking 3D avatars** in
+mixed reality. You look at one, hold a button, and talk. It remembers the
+conversation, reacts with its face and hands, and can pull up a report on a
+floating panel. Open a link on a **Meta Quest 3** (or any WebXR browser) — no app,
+no install.
 
-No app install. Just a link.
+<!-- capture: the money shot — an avatar standing in your real room via Quest passthrough, mid-gesture. A GIF is even better. -->
+![Incarna — an agent standing in your room](docs/media/hero.png)
+
+[![CI](https://github.com/andrewsegas/incarna/actions/workflows/ci.yml/badge.svg)](https://github.com/andrewsegas/incarna/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/andrewsegas/incarna?color=00E5FF)](https://github.com/andrewsegas/incarna/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Discussions](https://img.shields.io/badge/chat-discussions-8892a0.svg)](https://github.com/andrewsegas/incarna/discussions)
 
 </div>
 
 ---
 
-> ⚠️ **Bring your own avatar.** VRM models usually can't be redistributed, so none
-> ship with this repo. Drop any `.vrm` into `assets/avatars/` and point an agent at
-> it — takes a minute. See [`assets/avatars/README.md`](assets/avatars/README.md).
+> **Made for OpenClaw folks.** If you already run OpenClaw agents, Incarna is the
+> fun part: it gives them presence. It plugs into *your* gateway, uses *your*
+> agents, and keeps your keys on your machine. New to OpenClaw? Start at
+> [openclaw.ai](https://openclaw.ai), then come back.
 
-## ✨ What it does
+## Why I built this
 
-- 🏠 **Lives in your room.** Passthrough MR: the avatar stands on your floor and
-  stays put while you look around. Turn away, look back — she's still there.
-- 🎙️ **Press-to-talk voice.** Hold the mic (or a Quest controller trigger), speak,
-  release. Robust by design: you always see the state and hear if something failed.
-- 🧠 **Real agents, with memory.** You talk **directly** to any OpenClaw agent — its
-  tools, data and its own persistent conversation history. No middleman rewriting
-  your words; the app just staples a short "answer for voice" instruction on each turn.
-- 🗣️ **Voice + lip-sync.** ElevenLabs voices, per agent, with viseme lip-sync,
-  blinking, breathing and facial emotions.
-- 🙆 **A body that reacts.** The agent can `[action:wave]`, `[action:clap]`,
-  `[action:think]`, look sad/happy/surprised… curated and testable in the **Studio**.
-- 📊 **Show, don't just tell.** Ask for a report and the agent fills **The Board** — a
-  floating, draggable Markdown panel (tables, lists, metrics) — while speaking a short
-  summary. Great for Jira issues, Git metrics, detailed reports. See [docs/panels.md](docs/panels.md).
-- 👥 **A whole office.** Put several agents in the room. **Look at one** to talk to it —
-  a ring + name shows who's listening. **Grab and move** avatars where you want them.
-- 🔒 **Simple, but lockable.** It stays a link. Add a token to keep a public tunnel private.
+A chat window is a great brain in a box. But an agent that **stands in your room**,
+turns to look at you, and answers in its own voice hits differently — it feels
+*present*. Incarna is a small, honest, zero-dependency project chasing that feeling:
+the least amount of tech between you and "there's someone here."
 
-## 🚀 Quickstart
+It's homemade and hackable on purpose. One `server.js`, a handful of plain JS files,
+no build step, no framework. Bring a `.vrm` avatar, point it at an agent, open the
+link.
 
-Requirements: **Node 18+**. That's it (zero dependencies).
+## See it
+
+<table>
+<tr>
+<td width="50%">
+
+**Your office** — the agents who live in your room.
+<!-- capture: the home hub with your agents -->
+![Your office](docs/media/office.png)
+
+</td>
+<td width="50%">
+
+**The Board** — ask for a report, get a panel.
+<!-- capture: The Board showing a Markdown report (e.g. a sprint/Jira summary) -->
+![The Board](docs/media/board.png)
+
+</td>
+</tr>
+</table>
+
+## What makes it tick
+
+The interesting bits, for people who know the OpenClaw stack:
+
+- 🧠 **You talk straight to the agent.** No LLM middleman rewriting your words.
+  `server.js` calls your agent through the gateway's OpenAI-compatible endpoint.
+- 💾 **It remembers.** Each avatar uses a stable session (`user: "incarna:<id>"`),
+  so the agent keeps its own history across turns — the app stores nothing.
+- ✍️ **Zero agent changes.** A short "answer for voice" preamble is *stapled onto
+  each message by the app*, so replies stay short and can drive the body with
+  `[action:*]`. Talk to the same agent from webchat and it behaves normally.
+- 🗣️ **Voice + lip-sync.** ElevenLabs per agent, viseme lip-sync, blink, breathing,
+  facial emotions — all on the VRM standard, so any `.vrm` just works.
+- 📋 **Show, don't just tell.** A `<<<incarna:panel … >>>` block (or a reply that
+  just *looks* like a report) becomes a floating, draggable Markdown panel.
+- 👀 **Look to talk.** Several agents in the room? Look at one — a ring + name shows
+  who's listening. Grab and move avatars where you want them.
+- 🔒 **Keys stay yours.** The Node proxy never ships your tokens to the browser.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full picture.
+
+## Quickstart
+
+Requirements: **Node 18+**. That's the whole dependency list.
 
 ```bash
 git clone https://github.com/andrewsegas/incarna
 cd incarna
-
-cp .env.example .env                 # add your OpenClaw / ElevenLabs / OpenAI keys
-cp agents.example.json agents.local.json   # define your agents
-
-# add a VRM avatar (see assets/avatars/README.md) and point an agent at it
-node server.js                       # http://localhost:8080
+cp .env.example .env          # your OpenClaw / ElevenLabs / OpenAI keys
+node server.js                # http://localhost:8080
 ```
 
-Open **http://localhost:8080**, hit **Enter**, hold the mic and talk. Without keys it
-still boots in a degraded mode (browser voice, canned replies) so you can see the scene.
+Open **http://localhost:8080** and you'll land on a guided setup (no agents yet).
+Add one in the **Studio** (below), hit **Enter**, hold the mic, and talk. Without
+keys it still boots in a degraded mode so you can look around.
 
-## 🥽 On a Meta Quest 3
+> You'll need a `.vrm` avatar — none ship with the repo (most VRM licenses forbid
+> redistribution). Grab or make one (see [`assets/avatars/README.md`](assets/avatars/README.md)); it takes a minute.
 
-WebXR needs HTTPS. Expose the local server with any tunnel and open the URL in the
-Quest browser:
+## The Studio — configure without touching JSON
+
+`/studio.html` is where you compose your office and test everything, in three tabs:
+
+- **Roster** — bind a live OpenClaw agent to an avatar + an ElevenLabs voice (with
+  preview) + a seat, and save. No hand-editing config.
+- **Avatars** — preview/upload `.vrm`, test emotions and every animation.
+- **Actions** — curate and test the body-action catalog live.
+
+<!-- Add your screenshot at docs/media/studio.png (Studio → Roster tab; load a CC-BY
+     avatar on the stage first), then uncomment the next line:
+![The Studio](docs/media/studio.png) -->
+
+Prefer files? Everything lives in `agents.local.json` — the Studio just writes it
+for you. (Saving/uploading needs the server started with `ALLOW_DEV_WRITES=true`.)
+
+## On a Meta Quest 3
+
+WebXR needs HTTPS, so expose the local server with any tunnel and open the URL in
+the Quest browser:
 
 ```bash
 node server.js
-# then, in another terminal, start an HTTPS tunnel to :8080 (cloudflared, ngrok, tailscale funnel…)
+# then, in another terminal, an HTTPS tunnel to :8080 (cloudflared, ngrok, tailscale funnel…)
 ```
 
-Tap **Enter → 🥽 AR**, grant the mic, and hold a controller **trigger** (or **A/X**) to
-talk. Squeeze **grip** near an avatar to move it.
+Tap **Enter → 🥽 VR**, grant the mic, and hold a controller **trigger** (or **A/X**)
+to talk. Squeeze **grip** near an avatar to move it.
 
-## ⚙️ Configure your agents
+## 🙆 Actions & 📋 The Board
 
-Everything about who's in the room lives in one file — `agents.local.json`:
-
-```json
-{
-  "office": {
-    "environment": "passthrough",
-    "seats": { "center": { "position": [0, 0, 0], "rotation": 0 } },
-    "spawn": { "forward": 1.6, "lift": 0 }
-  },
-  "agents": [
-    {
-      "id": "assistant",
-      "name": "Assistant",
-      "emoji": "🤖",
-      "brain": "main",
-      "voice": "21m00Tcm4TlvDq8ikWAM",
-      "avatar": "assets/avatars/my-avatar.vrm",
-      "seat": "center",
-      "tone": "helpful, warm, concise"
-    }
-  ]
-}
-```
-
-- `brain` → an **OpenClaw agent id** (its tools/memory power the answers).
-- `voice` → an **ElevenLabs voice_id**.
-- `avatar` → your `.vrm` path.
-- `seat` → a spot from `office.seats`.
-
-Prefer not to edit JSON? Open the **Studio** (`/studio.html` → *Roster* tab) to bind an
-OpenClaw agent to an avatar + voice + seat visually and save it. Full guide:
-[`docs/adding-an-agent.md`](docs/adding-an-agent.md).
-
-## 🛠️ The Studio
-
-`/studio.html` is the one place to configure and test, in three tabs:
-
-- **Roster** — compose your office: pick a live OpenClaw agent, an avatar, an ElevenLabs
-  voice (with preview) and a seat, then save (writes `agents.local.json`).
-- **Avatars** — preview/upload `.vrm` avatars, test emotions and every `.vrma`.
-- **Actions** — curate and test the body-action catalog.
-
-The brain expresses itself with inline `[action:tag]` markers (stripped from speech,
-played by the body); the catalog lives in [`actions.json`](actions.json), and only
-non-broken actions are offered to the brain. Adding a gesture is just dropping a `.vrma`
-in and adding one line. See [`docs/adding-actions.md`](docs/adding-actions.md).
-(Saving/uploading from the Studio needs the server started with `ALLOW_DEV_WRITES=true`.)
+The agent expresses itself with inline `[action:tag]` markers (stripped from speech,
+played by the body); the catalog lives in [`actions.json`](actions.json) and only
+non-broken actions are offered to the brain. When a report helps, it fills **The
+Board** — a floating Markdown panel. Deep dives:
+[`docs/adding-actions.md`](docs/adding-actions.md) · [`docs/panels.md`](docs/panels.md).
 
 ## 🔒 Security
 
 `server.js` is a proxy: your API keys never reach the browser. To lock a public
 link, set `SESSION_TOKEN` and share `https://host/?k=YOUR_SECRET`. There's a per-IP
-rate limiter on the expensive endpoints. Read [`docs/security.md`](docs/security.md)
-before exposing a tunnel to the internet.
+rate limiter on the expensive endpoints. Please read
+[`docs/security.md`](docs/security.md) before exposing a tunnel to the internet.
 
-## 🗺️ Roadmap
+## 🗺️ Where it's going
 
-- [ ] Streaming TTS (start speaking before the full reply lands).
-- [ ] Richer idle life: talking gestures, weight shifts, glances.
-- [ ] Environments (a rendered 3D office as an alternative to passthrough).
-- [ ] Hand-tracking selection (no controllers).
-- [ ] More curated actions + a community action pack.
-
-## 🧱 Stack
-
-A-Frame · [@pixiv/three-vrm](https://github.com/pixiv/three-vrm) · a zero-dependency
-Node proxy · [OpenClaw](https://openclaw.ai) (brain) · [ElevenLabs](https://elevenlabs.io)
-(voice) · [OpenAI](https://openai.com) (speech-to-text). See
-[ARCHITECTURE.md](ARCHITECTURE.md) and [CREDITS.md](CREDITS.md).
+See the [ROADMAP](ROADMAP.md) — streaming TTS, richer idle motion, a community
+action pack, a wall-mounted 3D Board, and more. Ideas and PRs very welcome.
 
 ## 🤝 Contributing
 
-Ideas, actions, avatars-examples, polish and translations welcome — see
-[CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+This is meant to be maintained by many hands. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md), and
+[good first issues](https://github.com/andrewsegas/incarna/labels/good%20first%20issue).
+Be kind — see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Maintainers &
+governance: [MAINTAINERS.md](MAINTAINERS.md).
+
+## 🧱 Stack & credits
+
+[A-Frame](https://aframe.io) · [@pixiv/three-vrm](https://github.com/pixiv/three-vrm)
+· a zero-dependency Node proxy · [OpenClaw](https://openclaw.ai) (brain) ·
+[ElevenLabs](https://elevenlabs.io) (voice) · [OpenAI](https://openai.com) (speech-to-text).
+Full attributions in [CREDITS.md](CREDITS.md).
 
 ## 👤 Author
 
 Created by **Andrews Egas** — [GitHub](https://github.com/andrewsegas) ·
-[LinkedIn](https://www.linkedin.com/in/andrews-egas/). Contributions welcome!
+[LinkedIn](https://www.linkedin.com/in/andrews-egas/).
 
 ## 📄 License
 

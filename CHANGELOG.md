@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Continuous integration (GitHub Actions): syntax check, JSON validation, and a boot
   smoke test on every push/PR. Informational — it does not gate merges.
+- Rewritten README with a visual tour, badges, and starter media (`docs/media/`).
 
 ## [0.4.0] — 2026-07-24
 
